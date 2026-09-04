@@ -91,6 +91,7 @@ Panel {
   property int selectedIndex: 0
   property bool actionFocused: false
   property bool cursorActive: false
+  property bool awaitingSecondG: false
 
   // Stable identity for the focused device. Devices move between sections as
   // they connect, disconnect, pair, or get forgotten, so follow the BlueZ
@@ -357,6 +358,50 @@ Panel {
     }
   }
 
+  function cancelVimPrefix() {
+    awaitingSecondG = false
+    vimPrefixTimer.stop()
+  }
+
+  function moveCursorToStart() {
+    cancelVimPrefix()
+    focusSection = "header"
+    selectedIndex = 0
+    actionFocused = false
+    cursorActive = true
+  }
+
+  function moveCursorToEnd() {
+    cancelVimPrefix()
+    var sections = visibleSections
+    if (!sections || sections.length === 0) {
+      moveCursorToStart()
+      return
+    }
+    focusSection = sections[sections.length - 1]
+    selectedIndex = Math.max(0, sectionCount(focusSection) - 1)
+    actionFocused = false
+    cursorActive = true
+  }
+
+  function handleVimBoundaryMotion(text) {
+    if (text === "G") {
+      moveCursorToEnd()
+      return true
+    }
+    if (text !== "g") {
+      cancelVimPrefix()
+      return false
+    }
+    if (awaitingSecondG) {
+      moveCursorToStart()
+    } else {
+      awaitingSecondG = true
+      vimPrefixTimer.restart()
+    }
+    return true
+  }
+
   function setHeaderCursor() {
     cursorActive = true
     focusSection = "header"
@@ -406,6 +451,7 @@ Panel {
   }
 
   onOpenedChanged: {
+    cancelVimPrefix()
     if (opened) {
       // Adopt a discovery session that is already running — a popout handoff
       // from another monitor, or one leaked by an instance that could not
@@ -418,6 +464,12 @@ Panel {
       actionFocused = false
       cursorActive = false
     }
+  }
+
+  Timer {
+    id: vimPrefixTimer
+    interval: 1000
+    onTriggered: root.awaitingSecondG = false
   }
 
   // Another per-monitor instance of this widget whose panel is open, if any.
@@ -678,6 +730,7 @@ Panel {
       id: keyCatcher
       anchors.fill: parent
       onMoveRequested: function(dx, dy) {
+        root.cancelVimPrefix()
         if (!root.cursorActive) { root.cursorActive = true; return }
         if (dy !== 0) root.moveCursor(dy)
         else if (dx !== 0) root.moveCursorH(dx)
@@ -687,6 +740,7 @@ Panel {
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onDeleteRequested: if (root.cursorActive) root.deleteSelected()
       onTextKey: function(t) {
+        if (root.handleVimBoundaryMotion(t)) return
         if (t === "q" || t === "Q") root.close()
         else if (t === "b" || t === "B") root.toggleBluetooth()
       }
