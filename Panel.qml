@@ -666,8 +666,13 @@ Panel {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
+    centerOnBar: true
     contentWidth: panel.fittedContentWidth(Style.space(380))
-    contentHeight: panel.fittedContentHeight(column.implicitHeight)
+    readonly property int centeredContentHeight: Math.round(Math.min(
+      column.implicitHeight + panel.verticalContentInset,
+      Math.max(panel.verticalContentInset, panel.screenH - Math.max(panel.margin * 2, panel.barH * 2))))
+    contentHeight: centeredContentHeight
+    gap: Math.max(0, Math.round((panel.screenH - panel.contentHeight) / 2 - panel.barH))
 
     PanelKeyCatcher {
       id: keyCatcher
@@ -682,7 +687,8 @@ Panel {
       onTabRequested: function(direction) { root.switchPanel(direction) }
       onDeleteRequested: if (root.cursorActive) root.deleteSelected()
       onTextKey: function(t) {
-        if (t === "b" || t === "B") root.toggleBluetooth()
+        if (t === "q" || t === "Q") root.close()
+        else if (t === "b" || t === "B") root.toggleBluetooth()
       }
 
       Column {

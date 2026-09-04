@@ -1,10 +1,11 @@
 {
   "schemaVersion": 1,
-  "id": "omarchy.bluetooth",
-  "name": "Bluetooth",
+  "id": "omabluetooth.center",
+  "name": "Centered Bluetooth",
   "version": "1.0.0",
-  "author": "Omarchy",
-  "description": "Bluetooth device list with connect/disconnect",
+  "author": "Kylar514",
+  "license": "MIT",
+  "description": "Omarchy Bluetooth controls in a screen-centered popup",
   "kinds": [
     "bar-widget"
   ],
@@ -12,9 +13,12 @@
     "barWidget": "Panel.qml"
   },
   "barWidget": {
-    "displayName": "Bluetooth",
-    "description": "Bluetooth device list with connect/disconnect",
+    "displayName": "Centered Bluetooth",
+    "description": "Omarchy Bluetooth controls in a screen-centered popup",
     "category": "Network",
     "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.bluetooth"
   }
 }
